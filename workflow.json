@@ -1,0 +1,155 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "incoming-lead",
+        "options": {}
+      },
+      "id": "b0cb5268-adc6-4ffd-b09f-54cb98fe2d90",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        64,
+        96
+      ],
+      "webhookId": "ff1a6286-1c1b-489d-8f56-1ecf48db9628"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/enrich",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $json.body.name }}\",\n  \"email\": \"{{ $json.body.email }}\",\n  \"company\": \"{{ $json.body.company }}\"\n}",
+        "options": {}
+      },
+      "id": "04995ed1-f035-4ef7-bf76-4a2676e2b632",
+      "name": "FastAPI - Enrich",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        288,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/classify",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": \"{{ $('Webhook').item.json.body.message }}\"\n}",
+        "options": {}
+      },
+      "id": "7b93a826-1e49-4655-979f-355edf5fb9a8",
+      "name": "FastAPI - Classify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        512,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "Lead_Name",
+              "value": "={{ $('Webhook').item.json.body.name }}"
+            },
+            {
+              "name": "Email",
+              "value": "={{ $('Webhook').item.json.body.email }}"
+            },
+            {
+              "name": "Company",
+              "value": "={{ $('Webhook').item.json.body.company }}"
+            },
+            {
+              "name": "Industry",
+              "value": "={{ $('FastAPI - Enrich').item.json.industry }}"
+            },
+            {
+              "name": "Company_Size",
+              "value": "={{ $('FastAPI - Enrich').item.json.company_size }}"
+            },
+            {
+              "name": "LinkedIn_URL",
+              "value": "={{ $('FastAPI - Enrich').item.json.linkedin_url }}"
+            },
+            {
+              "name": "Predicted_Intent",
+              "value": "={{ $json.intent }}"
+            },
+            {
+              "name": "Confidence_Score",
+              "value": "={{ $json.confidence }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "caabed8d-9bfa-4668-9062-4848107cfcc7",
+      "name": "Aggregate Final Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        736,
+        96
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "FastAPI - Enrich",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FastAPI - Enrich": {
+      "main": [
+        [
+          {
+            "node": "FastAPI - Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FastAPI - Classify": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Final Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "21083af6-ac8a-4b34-a847-65884fd9ca46",
+  "meta": {
+    "instanceId": "25865f07bf195a34b253728d6632583a3bcadeafb2ecb7fd385f3e9c5deb0427"
+  },
+  "id": "d4IlPda8wughzDHO",
+  "tags": []
+}
